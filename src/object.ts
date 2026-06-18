@@ -122,6 +122,14 @@ export default interface ObjectSchema<
   strip(
     enabled?: true,
   ): ObjectSchema<TIn, TContext, TDefault, SetFlag<TFlags, 's'>>;
+
+  pick<TKey extends keyof TIn>(
+    keys: readonly TKey[],
+  ): ObjectSchema<{ [K in TKey]: TIn[K] }, TContext, TDefault, TFlags>;
+
+  omit<TKey extends keyof TIn>(
+    keys: readonly TKey[],
+  ): ObjectSchema<Omit<TIn, TKey>, TContext, TDefault, TFlags>;
 }
 
 export default class ObjectSchema<
@@ -417,7 +425,9 @@ export default class ObjectSchema<
   pick<TKey extends keyof TIn>(keys: readonly TKey[]) {
     const picked: any = {};
     for (const key of keys) {
-      if (this.fields[key]) picked[key] = this.fields[key];
+      if (this.fields[key]) {
+        picked[key] = this.fields[key];
+      }
     }
 
     return this.setFields<{ [K in TKey]: TIn[K] }, TDefault>(
@@ -432,8 +442,9 @@ export default class ObjectSchema<
     const remaining: TKey[] = [];
 
     for (const key of Object.keys(this.fields) as TKey[]) {
-      if (keys.includes(key)) continue;
-      remaining.push(key);
+      if (!keys.includes(key)) {
+        remaining.push(key);
+      }
     }
 
     return this.pick<keyof Omit<TIn, TKey>>(remaining as any);
