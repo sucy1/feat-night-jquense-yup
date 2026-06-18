@@ -1139,6 +1139,126 @@ describe('Object types', () => {
     ).toEqual({ color: 'mauve' });
   });
 
+  it('should pick with empty array', () => {
+    const inst = object({
+      age: number().default(30),
+      name: string().default('pat'),
+    });
+
+    expect(Object.keys(inst.pick([]).fields)).toHaveLength(0);
+  });
+
+  it('should omit with empty array', () => {
+    const inst = object({
+      age: number().default(30),
+      name: string().default('pat'),
+      color: string().default('red'),
+    });
+
+    expect(inst.omit([]).getDefault()).toEqual({
+      age: 30,
+      name: 'pat',
+      color: 'red',
+    });
+    expect(Object.keys(inst.omit([]).fields)).toHaveLength(3);
+  });
+
+  it('should pick with non-existent keys', () => {
+    const inst = object({
+      age: number().default(30),
+      name: string().default('pat'),
+    });
+
+    expect(inst.pick(['age', 'nonExistent' as any]).getDefault()).toEqual({ age: 30 });
+    expect(Object.keys(inst.pick(['age', 'nonExistent' as any]).fields)).toHaveLength(1);
+  });
+
+  it('should omit with non-existent keys', () => {
+    const inst = object({
+      age: number().default(30),
+      name: string().default('pat'),
+      color: string().default('red'),
+    });
+
+    expect(inst.omit(['age', 'nonExistent' as any]).getDefault()).toEqual({
+      name: 'pat',
+      color: 'red',
+    });
+  });
+
+  it('should pick returns new instance, not mutate original', () => {
+    const inst = object({
+      age: number().default(30),
+      name: string().default('pat'),
+      color: string().default('red'),
+    });
+
+    const picked = inst.pick(['age']);
+
+    expect(Object.keys(inst.fields)).toHaveLength(3);
+    expect(Object.keys(picked.fields)).toHaveLength(1);
+    expect(picked).not.toBe(inst);
+  });
+
+  it('should omit returns new instance, not mutate original', () => {
+    const inst = object({
+      age: number().default(30),
+      name: string().default('pat'),
+      color: string().default('red'),
+    });
+
+    const omitted = inst.omit(['age']);
+
+    expect(Object.keys(inst.fields)).toHaveLength(3);
+    expect(Object.keys(omitted.fields)).toHaveLength(2);
+    expect(omitted).not.toBe(inst);
+  });
+
+  it('should pick single key', async () => {
+    const inst = object({
+      a: string().default('a'),
+      b: string().default('b'),
+      c: string().default('c'),
+    });
+
+    expect(inst.pick(['b']).getDefault()).toEqual({ b: 'b' });
+    expect(
+      await inst.pick(['b']).validate({ b: 'test' }),
+    ).toEqual({ b: 'test' });
+  });
+
+  it('should omit single key', async () => {
+    const inst = object({
+      a: string().default('a'),
+      b: string().default('b'),
+      c: string().default('c'),
+    });
+
+    expect(inst.omit(['b']).getDefault()).toEqual({ a: 'a', c: 'c' });
+    expect(
+      await inst.omit(['b']).validate({ a: 'x', c: 'y' }),
+    ).toEqual({ a: 'x', c: 'y' });
+  });
+
+  it('should pick all keys', () => {
+    const inst = object({
+      a: string().default('a'),
+      b: string().default('b'),
+    });
+
+    expect(inst.pick(['a', 'b']).getDefault()).toEqual({ a: 'a', b: 'b' });
+    expect(Object.keys(inst.pick(['a', 'b']).fields)).toHaveLength(2);
+  });
+
+  it('should omit all keys', () => {
+    const inst = object({
+      a: string().default('a'),
+      b: string().default('b'),
+    });
+
+    expect(Object.keys(inst.omit(['a', 'b']).fields)).toHaveLength(0);
+  });
+
   it('should pick and omit with excluded edges', async () => {
     const inst = object().shape(
       {

@@ -439,13 +439,9 @@ export default class ObjectSchema<
   }
 
   omit<TKey extends keyof TIn>(keys: readonly TKey[]) {
-    const remaining: TKey[] = [];
-
-    for (const key of Object.keys(this.fields) as TKey[]) {
-      if (!keys.includes(key)) {
-        remaining.push(key);
-      }
-    }
+    const remaining = (Object.keys(this.fields) as TKey[]).filter(
+      (key) => !keys.includes(key),
+    );
 
     return this.pick<keyof Omit<TIn, TKey>>(remaining as any);
   }
